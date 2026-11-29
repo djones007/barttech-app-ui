@@ -31,7 +31,7 @@ on:
 # the right way round: automatic propagation of executable code IS the
 # vulnerability.
 env:
-  WEB_CORE_REF: 7872a16c14fe96365559a5e61cfb1842564c8c99
+  WEB_CORE_REF: bf79a8c0c233f5cee96eef89438de12dd35c5515
 
 jobs:
   checks:
