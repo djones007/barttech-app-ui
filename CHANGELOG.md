@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — grouped by date, newest first. Entries use **Added** (new features), **Changed** (behavior changes), **Fixed** (bug fixes), **Removed** (deleted features).
 
 
+## [2026-12-09b] — Security: Aikido weekly sweep 2026-W50 lockfile refresh
+
+### Fixed
+- Transitive dependencies refreshed in the lockfile only (no direct dependency or code change), from the Aikido + Socket weekly sweep: `brace-expansion` GHSA-6jwq-xf8q-xcwh (high, unbounded expansion DoS).
+- Changes: `brace-expansion` 1.1.21 → 1.1.22; `brace-expansion` 5.0.13 → 5.1.4.
+- `npm audit` after the change: 0 high, 0 critical. Fix Engine 433c7497 (brace-expansion).
+
 ## [2026-12-09] — minimatch bump (GHSA-3924-r96c-gp9w)
 
 ### Fixed
