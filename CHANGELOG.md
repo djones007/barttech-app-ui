@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — grouped by date, newest first. Entries use **Added** (new features), **Changed** (behavior changes), **Fixed** (bug fixes), **Removed** (deleted features).
 
 
+## [2026-12-09] — minimatch bump (GHSA-3924-r96c-gp9w)
+
+### Fixed
+- minimatch 11.0.8/11.0.9 → 11.0.12 in `package-lock.json` (lockfile-only; patched in 11.0.10), override floor raised to ^11.0.10. Fix Engine issue 6450f653.
+
 ## [2026-12-01] — cross-spawn 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m)
 
 ### Fixed
