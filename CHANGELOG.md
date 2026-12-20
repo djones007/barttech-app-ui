@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — grouped by date, newest first. Entries use **Added** (new features), **Changed** (behavior changes), **Fixed** (bug fixes), **Removed** (deleted features).
 
 
+## [2026-12-20] — LeftNav: phone tap targets are at least 32px
+
+### Fixed
+- The app name in the phone top bar was 20px tall and the menu's close button 28px. Both are now 32px. Desktop is unchanged.
+
 ## [2026-12-09b] — Security: Aikido weekly sweep 2026-W50 lockfile refresh
 
 ### Fixed

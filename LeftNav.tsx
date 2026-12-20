@@ -561,7 +561,7 @@ export function LeftNav({
         <Link
           href={homeHref}
           onClick={closeMobile}
-          className="truncate rounded-md text-sm font-semibold text-slate-900 hover:text-slate-700"
+          className="truncate rounded-md py-1.5 text-sm font-semibold text-slate-900 hover:text-slate-700"
         >
           {appName}
         </Link>
@@ -607,7 +607,7 @@ export function LeftNav({
             type="button"
             onClick={closeMobile}
             aria-label="Close menu"
-            className="ml-auto rounded-md p-1.5 text-slate-500 hover:bg-slate-100 md:hidden"
+            className="ml-auto rounded-md p-2 text-slate-500 hover:bg-slate-100 md:hidden"
           >
             <IconX className="h-4 w-4" />
           </button>
