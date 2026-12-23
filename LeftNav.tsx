@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 // --- Types ---
 
@@ -156,6 +156,18 @@ type Intent = {
   leave: () => void;
   go: (href: string, e: React.MouseEvent) => void;
 };
+
+/** The pending hover fetch. One per page is enough: there is one mouse. */
+let dwell: ReturnType<typeof setTimeout> | undefined;
+
+function stopDwell() {
+  clearTimeout(dwell);
+}
+
+function startDwell(run: () => void) {
+  stopDwell();
+  dwell = setTimeout(run, 80);
+}
 
 /** `null` = leave next/link to its default prefetching. */
 const IntentContext = createContext<Intent | null>(null);
@@ -583,8 +595,6 @@ export function LeftNav({
     return () => clearTimeout(t);
   }, [pending, pathname]);
 
-  const dwell = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const leave = () => clearTimeout(dwell.current);
   const warm = (href: string) => {
     if (href !== pathname) router.prefetch(href);
   };
@@ -593,11 +603,8 @@ export function LeftNav({
     prefetch === "intent"
       ? {
           warm,
-          hover: (href) => {
-            leave();
-            dwell.current = setTimeout(() => warm(href), 80);
-          },
-          leave,
+          hover: (href) => startDwell(() => warm(href)),
+          leave: stopDwell,
           go: (href, e) => {
             // A modified click opens another tab: this one is not going anywhere.
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
