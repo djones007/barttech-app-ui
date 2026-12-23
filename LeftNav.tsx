@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 // --- Types ---
 
@@ -151,6 +151,9 @@ export type LeftNavProps = {
 
 type Intent = {
   warm: (href: string) => void;
+  /** Mouse version of `warm`: waits a moment, so sweeping down the list fetches nothing on the way. */
+  hover: (href: string) => void;
+  leave: () => void;
   go: (href: string, e: React.MouseEvent) => void;
 };
 
@@ -165,7 +168,11 @@ function intentProps(intent: Intent | null, href: string, tip: ReturnType<typeof
     prefetch: false as const,
     onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
       tip.onPointerEnter?.(e);
-      if (e.pointerType === "mouse") intent.warm(href);
+      if (e.pointerType === "mouse") intent.hover(href);
+    },
+    onPointerLeave: () => {
+      tip.onPointerLeave?.();
+      intent.leave();
     },
     onTouchStart: () => intent.warm(href),
     onFocus: (e: React.FocusEvent<HTMLElement>) => {
@@ -576,15 +583,26 @@ export function LeftNav({
     return () => clearTimeout(t);
   }, [pending, pathname]);
 
+  const dwell = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const leave = () => clearTimeout(dwell.current);
+  const warm = (href: string) => {
+    if (href !== pathname) router.prefetch(href);
+  };
+
   const intent: Intent | null =
     prefetch === "intent"
       ? {
-          warm: (href) => {
-            if (href !== pathname) router.prefetch(href);
+          warm,
+          hover: (href) => {
+            leave();
+            dwell.current = setTimeout(() => warm(href), 80);
           },
+          leave,
           go: (href, e) => {
             // A modified click opens another tab: this one is not going anywhere.
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || href === pathname) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            // Only the query or hash differs: the path never changes, so the bar would have nothing to end it.
+            if (href.split(/[?#]/)[0] === pathname) return;
             setPending({ from: pathname });
           },
         }
