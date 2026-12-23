@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — grouped by date, newest first. Entries use **Added** (new features), **Changed** (behavior changes), **Fixed** (bug fixes), **Removed** (deleted features).
 
 
+## [2026-12-23] — LeftNav: optional prefetch on intent
+
+### Added
+- `prefetch="intent"` on `LeftNav`: rows are fetched when a mouse, finger or keyboard focus reaches them instead of all at once on every page load, and a thin bar shows from the click until the page arrives. Default `"auto"` is unchanged.
+
 ## [2026-12-23] Security: semver 7.8.6 / 6.3.2 (GHSA-rfgr-cjwv-66j6)
 
 ### Fixed

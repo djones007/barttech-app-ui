@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 // --- Types ---
 
@@ -134,7 +134,65 @@ export type LeftNavProps = {
    * any hex without Tailwind safelisting.
    */
   accent?: string;
+
+  /**
+   * When the nav's links are fetched ahead of a click. `"auto"` (default) is
+   * next/link's own behaviour: every visible row is prefetched on every page
+   * load, and each prefetch is a full request through the app's proxy.
+   * `"intent"` fetches a row only when a mouse, finger or keyboard focus
+   * reaches it, and shows a thin bar at the top of the screen from the click
+   * until the new page arrives. Use it where each request costs something
+   * (a session check, a permission lookup).
+   */
+  prefetch?: "auto" | "intent";
 };
+
+// --- Intent prefetch ---
+
+type Intent = {
+  warm: (href: string) => void;
+  /** Mouse version of `warm`: waits a moment, so sweeping down the list fetches nothing on the way. */
+  hover: (href: string) => void;
+  leave: () => void;
+  go: (href: string, e: React.MouseEvent) => void;
+};
+
+/** The pending hover fetch. One per page is enough: there is one mouse. */
+let dwell: ReturnType<typeof setTimeout> | undefined;
+
+function stopDwell() {
+  clearTimeout(dwell);
+}
+
+function startDwell(run: () => void) {
+  stopDwell();
+  dwell = setTimeout(run, 80);
+}
+
+/** `null` = leave next/link to its default prefetching. */
+const IntentContext = createContext<Intent | null>(null);
+
+/** Link props for intent mode. `tip` handlers are kept: both run. */
+function intentProps(intent: Intent | null, href: string, tip: ReturnType<typeof tipHandlers> = {}) {
+  if (!intent) return tip;
+  return {
+    ...tip,
+    prefetch: false as const,
+    onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
+      tip.onPointerEnter?.(e);
+      if (e.pointerType === "mouse") intent.hover(href);
+    },
+    onPointerLeave: () => {
+      tip.onPointerLeave?.();
+      intent.leave();
+    },
+    onTouchStart: () => intent.warm(href),
+    onFocus: (e: React.FocusEvent<HTMLElement>) => {
+      tip.onFocus?.(e);
+      intent.warm(href);
+    },
+  };
+}
 
 // --- Helpers ---
 
@@ -332,6 +390,7 @@ function NavLinkRow({
   );
   const activeStyle = active ? { backgroundColor: accent } : undefined;
   const tip = tipHandlers(description, showDescription ? undefined : onTip);
+  const intent = useContext(IntentContext);
 
   const body = (
     <>
@@ -370,13 +429,16 @@ function NavLinkRow({
   return (
     <Link
       href={href}
-      onClick={onNavigate}
+      onClick={(e) => {
+        onNavigate();
+        intent?.go(href, e);
+      }}
       // Screen readers get no signal from a background colour. Without this the
       // active row is indistinguishable from every other row.
       aria-current={active ? "page" : undefined}
       className={className}
       style={activeStyle}
-      {...tip}
+      {...intentProps(intent, href, tip)}
     >
       {body}
     </Link>
@@ -488,8 +550,10 @@ export function LeftNav({
   style,
   footer,
   accent = "#0f172a",
+  prefetch = "auto",
 }: LeftNavProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Resolved once per route change; every row compares against it. See
@@ -519,6 +583,38 @@ export function LeftNav({
 
   const closeMobile = () => setMobileOpen(false);
 
+  // A click in intent mode may land before anything was fetched, and on a phone
+  // the drawer has already closed, so the bar is the only sign the tap worked.
+  // It is pending only while we are still on the page the click was made from.
+  const [pending, setPending] = useState<{ from: string } | null>(null);
+  const navigating = pending !== null && pending.from === pathname;
+  useEffect(() => {
+    if (!pending) return;
+    // Cleared once the page changes; the timeout covers a navigation that never does.
+    const t = setTimeout(() => setPending(null), pending.from === pathname ? 10_000 : 0);
+    return () => clearTimeout(t);
+  }, [pending, pathname]);
+
+  const warm = (href: string) => {
+    if (href !== pathname) router.prefetch(href);
+  };
+
+  const intent: Intent | null =
+    prefetch === "intent"
+      ? {
+          warm,
+          hover: (href) => startDwell(() => warm(href)),
+          leave: stopDwell,
+          go: (href, e) => {
+            // A modified click opens another tab: this one is not going anywhere.
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            // Only the query or hash differs: the path never changes, so the bar would have nothing to end it.
+            if (href.split(/[?#]/)[0] === pathname) return;
+            setPending({ from: pathname });
+          },
+        }
+      : null;
+
   // The tooltip is drawn once, outside the sidebar: the nav list scrolls, which
   // would clip it, and the sidebar's transform would anchor a fixed element to
   // itself instead of the viewport.
@@ -546,7 +642,11 @@ export function LeftNav({
   }, [mobileOpen]);
 
   return (
-    <>
+    <IntentContext.Provider value={intent}>
+      {navigating && (
+        <div role="progressbar" aria-label="Loading page" className="fixed inset-x-0 top-0 z-[70] h-0.5 animate-pulse" style={{ backgroundColor: accent }} />
+      )}
+
       {/* Mobile top bar (hidden on md+) */}
       <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200 bg-white/90 px-4 backdrop-blur-sm md:hidden">
         <button
@@ -560,7 +660,11 @@ export function LeftNav({
         </button>
         <Link
           href={homeHref}
-          onClick={closeMobile}
+          onClick={(e) => {
+            closeMobile();
+            intent?.go(homeHref, e);
+          }}
+          {...intentProps(intent, homeHref)}
           className="truncate rounded-md py-1.5 text-sm font-semibold text-slate-900 hover:text-slate-700"
         >
           {appName}
@@ -594,7 +698,15 @@ export function LeftNav({
       >
         {/* App header */}
         <div className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 px-4">
-          <Link href={homeHref} onClick={closeMobile} className="flex min-w-0 items-center gap-2">
+          <Link
+            href={homeHref}
+            onClick={(e) => {
+              closeMobile();
+              intent?.go(homeHref, e);
+            }}
+            {...intentProps(intent, homeHref)}
+            className="flex min-w-0 items-center gap-2"
+          >
             <div
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
               style={{ backgroundColor: accent }}
@@ -735,6 +847,6 @@ export function LeftNav({
           {tip.text}
         </div>
       )}
-    </>
+    </IntentContext.Provider>
   );
 }
