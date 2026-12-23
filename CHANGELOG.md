@@ -3,6 +3,11 @@
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — grouped by date, newest first. Entries use **Added** (new features), **Changed** (behavior changes), **Fixed** (bug fixes), **Removed** (deleted features).
 
 
+## [2026-12-23] Security: semver 7.8.6 / 6.3.2 (GHSA-rfgr-cjwv-66j6)
+
+### Fixed
+- Lockfile only, dev dependencies.
+
 ## [2026-12-20] — LeftNav: phone tap targets are at least 32px
 
 ### Fixed
